@@ -12,13 +12,15 @@ EQUIPMENT: EID|E_name|category|stock|FID
 
 FACILITY: FID|name|venue|open_hour|close_hour
 
-CLASS: CID|UID|name|time_start|time_end|number_of_students|Class Price|FID
+CLASS: CID|UID|name|time_start|time_end|number_of_students|Class Price|FID|status
 
-ATTENDANCE: Schedule_ID|CID|SID|date|status
+SCHEDULE: Schedule_ID|CID|date|time_start|time_end|FID|status
+
+ATTENDANCE: AID|Schedule_ID|SID|status
 
 EQUIPMENT REPORT: ER_ID|UID|Report Date|Title|Report content|status
 
-FACILITY REPORT: FR_ID|FID|Report_Date|Title|Report Content|status
+FACILITY REPORT: FR_ID|FID|EID|Report_Date|Title|Report Content|status
 
 
 LEGEND
@@ -46,3 +48,13 @@ payment method = Card, QR, Cash
 Facility & Equipment Report Status = Pending, reviewed, solved
 
 Attendance Status = Present, Late, Absent
+
+Schedule_ID = One session of a class on a specific date (SCH1, SCH2, ...)
+
+AID = Attendance ID
+
+Schedule Status = Scheduled, Cancelled, Completed
+
+Class Status = scheduled, cancelled, completed
+
+Facility Report EID = the employee who wrote the report
