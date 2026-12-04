@@ -5,17 +5,6 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * Reads and writes facility_report.txt.
- * Format: FR_ID|FID|EID|Report_Date|Title|Report Content|status
- *         (EID = the employee who wrote the report)
- *
- * Add     -> addReport(eid, fid, title, content)
- * View    -> getAll()  (from BaseDAO, every report)
- *            getByReporter(eid)  (only one employee's reports)
- * Status  -> updateStatus(id, newStatus)
- * Delete  -> deleteById(id)  (from BaseDAO)
- */
 public class FacilityReportDAO extends BaseDAO {
 
     @Override
@@ -26,33 +15,48 @@ public class FacilityReportDAO extends BaseDAO {
 
     @Override
     public String[] columnNames() {
-        return new String[]{"Report ID", "FID", "Reported By", "Date", "Title", "Content", "Status"};
+        return new String[]{"Report ID", "FID", "Date", "Title", "Content", "Status"};
     }
 
-    /** New report from the given employee, dated today, with status Pending. */
-    public void addReport(String eid, String fid, String title, String content) throws IOException {
-        if (isBlank(eid) || isBlank(fid) || isBlank(title) || isBlank(content)) {
-            throw new IllegalArgumentException("Reporter, facility, title and content must be filled");
-        }
-        if (eid.contains("|") || fid.contains("|") || title.contains("|") || content.contains("|")) {
-            throw new IllegalArgumentException("Fields cannot contain the | character");
-        }
-        String row = String.join("|", fid.trim(), eid.trim(), LocalDate.now().toString(), title.trim(), content.trim(), "Pending");
+    /** New report, dated today, with status Pending. */
+    public void addReport(String fid, String title, String content) throws IOException {
+        validateReport(fid, title, content);
+
+        String row = String.join("|", fid.trim(), LocalDate.now().toString(), title.trim(), content.trim(), "Pending");
         addNewEntry(row);
     }
 
-    /** Reports written by one employee (column 2 = EID). */
-    public List<String[]> getByReporter(String eid) throws IOException {
+    /** Changes the facility, title and content of a Pending report. The ID, date and status are kept. */
+    public void updateReport(String id, String fid, String title, String content) throws IOException {
+        String[] oldRow = getPendingReport(id);
+        validateReport(fid, title, content);
+
+        String updatedRow = String.join("|", oldRow[0].trim(), fid.trim(), oldRow[2].trim(), title.trim(), content.trim(), oldRow[5].trim());
+        updateById(oldRow[0].trim(), updatedRow);
+    }
+
+    /** Deletes a Pending report. */
+    public void deleteReport(String id) throws IOException {
+        String[] row = getPendingReport(id);
+        deleteById(row[0].trim());
+    }
+
+    /** Reports whose report ID, facility ID or title contains the keyword (case is ignored). */
+    public List<String[]> search(String keyword) throws IOException {
+        String k = (keyword == null) ? "" : keyword.trim().toLowerCase();
         List<String[]> result = new ArrayList<>();
         for (String[] row : getAll()) {
-            if (row.length > 2 && row[2].trim().equalsIgnoreCase(eid.trim())) {
+            if (row.length < 6) continue;   // skip broken lines
+            if (row[0].toLowerCase().contains(k)
+                    || row[1].toLowerCase().contains(k)
+                    || row[3].toLowerCase().contains(k)) {
                 result.add(row);
             }
         }
         return result;
     }
 
-    /** Changes only the status (column 6) of one report. Allowed: Pending, Reviewed, Solved. */
+    /** Changes only the status (column 5) of one report. Allowed: Pending, Reviewed, Solved. */
     public void updateStatus(String id, String newStatus) throws IOException {
         String status;
         if (newStatus == null) {
@@ -71,11 +75,37 @@ public class FacilityReportDAO extends BaseDAO {
         }
 
         String[] row = getById(id);
-        if (row == null || row.length < 7) {
+        if (row == null || row.length < 6) {
             throw new IllegalArgumentException("Report ID not found: " + id);
         }
-        row[6] = status;
+        row[5] = status;
         updateById(id, String.join("|", row));
+    }
+
+    // Finds a report and makes sure it can still be changed (status Pending)
+    private String[] getPendingReport(String id) throws IOException {
+        if (isBlank(id)) {
+            throw new IllegalArgumentException("Select a report first");
+        }
+        String[] row = getById(id.trim());
+        if (row == null || row.length < 6) {
+            throw new IllegalArgumentException("Report ID not found: " + id);
+        }
+        if (!row[5].trim().equalsIgnoreCase("Pending")) {
+            throw new IllegalArgumentException("This report is already " + row[5].trim()
+                    + " and can no longer be changed");
+        }
+        return row;
+    }
+
+    // Checks shared by addReport and updateReport
+    private void validateReport(String fid, String title, String content) {
+        if (isBlank(fid) || isBlank(title) || isBlank(content)) {
+            throw new IllegalArgumentException("Facility, title and content must be filled");
+        }
+        if (fid.contains("|") || title.contains("|") || content.contains("|")) {
+            throw new IllegalArgumentException("Fields cannot contain the | character");
+        }
     }
 
     private static boolean isBlank(String s) {

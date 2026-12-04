@@ -3,8 +3,11 @@
  * Click nbfs://nbhost/SystemFileSystem/Templates/GUIForms/JFrame.java to edit this template
  */
 package oodja.self_defense_academy;
+import java.io.IOException;
 import oodja.self_defense_academy.ClassDAO;
-
+import oodja.self_defense_academy.ScheduleDAO;
+import oodja.self_defense_academy.FacilityReportDAO;
+import oodja.self_defense_academy.InstructorRatingDAO;
 /**
  *
  * @author David Christian
@@ -40,9 +43,104 @@ public class Instructor_Home extends javax.swing.JFrame {
         lblName.setText("Name: " + currentUser.getName());
     }
     
-    private void loadlClasses(){
+    private void loadClasses(javax.swing.JTable table){
         try{
             ClassDAO classdao = new ClassDAO();
+            
+            javax.swing.table.DefaultTableModel model = (javax.swing.table.DefaultTableModel) table.getModel();
+            
+            model.setRowCount(0);
+            
+            for(String[] row : classdao.getByInstructor(currentUser.getEID())){
+                model.addRow(new Object[]{
+                    row[0],
+                    row[1],
+                    currentUser.getName(),
+                    row[2],
+                    row[3],
+                    row[4],
+                    row[5],
+                    row[6],
+                    row[7] });
+            }
+        } catch (java.io.IOException e) {
+            javax.swing.JOptionPane.showMessageDialog(this, "Missing Classes.txt file");
+        }
+    }
+    
+    private void loadSchedule(javax.swing.JTable table){
+        try{
+            ScheduleDAO ScheduleDAO = new ScheduleDAO();
+            ClassDAO classdao = new ClassDAO();
+            
+            javax.swing.table.DefaultTableModel model = (javax.swing.table.DefaultTableModel) table.getModel();
+            
+            model.setRowCount(0);
+            
+            for(String[] row : ScheduleDAO.getByInstructor(currentUser.getEID())){
+                String[] ClassRow = classdao.getById(row[1]);
+                
+                String className = row[1];
+                if(ClassRow != null){
+                    className = ClassRow[2];
+                }
+                model.addRow(new Object[] {
+                    row[0],
+                    className,
+                    row[2],
+                    row[3],
+                    row[4],
+                    row[5],
+                    row[6],
+                });
+            }
+        } catch (java.io.IOException e) {
+            javax.swing.JOptionPane.showMessageDialog(this, "Missing Schedule.txt file");
+        }
+    }
+    
+    private void loadRating(javax.swing.JTable table){
+        try{
+            InstructorRatingDAO RatingDAO = new InstructorRatingDAO();
+            
+            javax.swing.table.DefaultTableModel model = (javax.swing.table.DefaultTableModel) table.getModel();
+            
+            model.setRowCount(0);
+            
+            for (String[] row : RatingDAO.getByInstructor(currentUser.getEID())){
+                model.addRow(new Object[]{
+                    row[0],
+                    row[1],
+                    currentUser.getName(),
+                    row[2],
+                    row[3] });
+            }
+            
+        } catch (java.io.IOException e) {
+            javax.swing.JOptionPane.showMessageDialog(this, "Missing instructor_rating.txt file");
+        }
+    }
+    
+    private void loadReport(javax.swing.JTable table){
+        try{
+            FacilityReportDAO FReportDAO = new FacilityReportDAO();
+            
+            javax.swing.table.DefaultTableModel model = (javax.swing.table.DefaultTableModel) table.getModel();
+            
+            model.setRowCount(0);
+            
+            for (String[] row : FReportDAO.getAll()){
+                model.addRow(new Object[]{
+                    row[0],
+                    row[1],
+                    row[2],
+                    row[3],
+                    row[4],
+                    row[5] });
+            }
+            
+        } catch (java.io.IOException e) {
+            javax.swing.JOptionPane.showMessageDialog(this, "Missing instructor_rating.txt file");
         }
     }
     /**
@@ -98,7 +196,7 @@ public class Instructor_Home extends javax.swing.JFrame {
         jLabel14 = new javax.swing.JLabel();
         jButton5 = new javax.swing.JButton();
         jScrollPane2 = new javax.swing.JScrollPane();
-        jTable2 = new javax.swing.JTable();
+        tblReport = new javax.swing.JTable();
         jLabel15 = new javax.swing.JLabel();
         jLabel16 = new javax.swing.JLabel();
         jTextField3 = new javax.swing.JTextField();
@@ -125,7 +223,7 @@ public class Instructor_Home extends javax.swing.JFrame {
         jLabel24 = new javax.swing.JLabel();
         jButton9 = new javax.swing.JButton();
         jScrollPane3 = new javax.swing.JScrollPane();
-        jTable3 = new javax.swing.JTable();
+        tblRating = new javax.swing.JTable();
         jLabel25 = new javax.swing.JLabel();
         jLabel26 = new javax.swing.JLabel();
         jTextField4 = new javax.swing.JTextField();
@@ -149,7 +247,7 @@ public class Instructor_Home extends javax.swing.JFrame {
         pnlSchedule = new javax.swing.JPanel();
         jLabel33 = new javax.swing.JLabel();
         jScrollPane4 = new javax.swing.JScrollPane();
-        jTable1 = new javax.swing.JTable();
+        tblSchedule = new javax.swing.JTable();
         jLabel34 = new javax.swing.JLabel();
         jTextField1 = new javax.swing.JTextField();
         jButton1 = new javax.swing.JButton();
@@ -169,7 +267,7 @@ public class Instructor_Home extends javax.swing.JFrame {
         jButton3 = new javax.swing.JButton();
         jButton4 = new javax.swing.JButton();
         jButton13 = new javax.swing.JButton();
-        btnManageClass1 = new javax.swing.JButton();
+        btnManageSchedule = new javax.swing.JButton();
 
         setDefaultCloseOperation(javax.swing.WindowConstants.EXIT_ON_CLOSE);
 
@@ -270,6 +368,7 @@ public class Instructor_Home extends javax.swing.JFrame {
         jLabel12.setText("Search: ");
 
         btnSearch.setText("Search");
+        btnSearch.addActionListener(this::btnSearchActionPerformed);
 
         btnRefresh.setText("Refresh");
         btnRefresh.addActionListener(this::btnRefreshActionPerformed);
@@ -407,8 +506,8 @@ public class Instructor_Home extends javax.swing.JFrame {
 
         jButton5.setText("Search");
 
-        jTable2.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(255, 255, 255), 5));
-        jTable2.setModel(new javax.swing.table.DefaultTableModel(
+        tblReport.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(255, 255, 255), 5));
+        tblReport.setModel(new javax.swing.table.DefaultTableModel(
             new Object [][] {
                 {null, null, null, null, null, null, null, null},
                 {null, null, null, null, null, null, null, null},
@@ -423,8 +522,8 @@ public class Instructor_Home extends javax.swing.JFrame {
                 "Class ID", "Class Name", "Instructor Name", "Time Start", "Time End", "Number of Students", "Price", "Facility Name"
             }
         ));
-        jTable2.setRowHeight(36);
-        jScrollPane2.setViewportView(jTable2);
+        tblReport.setRowHeight(36);
+        jScrollPane2.setViewportView(tblReport);
 
         jLabel15.setFont(new java.awt.Font("Dialog", 0, 14)); // NOI18N
         jLabel15.setText("Time End");
@@ -609,8 +708,8 @@ public class Instructor_Home extends javax.swing.JFrame {
 
         jButton9.setText("Search");
 
-        jTable3.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(255, 255, 255), 5));
-        jTable3.setModel(new javax.swing.table.DefaultTableModel(
+        tblRating.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(255, 255, 255), 5));
+        tblRating.setModel(new javax.swing.table.DefaultTableModel(
             new Object [][] {
                 {null, null, null, null, null, null, null, null},
                 {null, null, null, null, null, null, null, null},
@@ -625,8 +724,8 @@ public class Instructor_Home extends javax.swing.JFrame {
                 "Class ID", "Class Name", "Instructor Name", "Time Start", "Time End", "Number of Students", "Price", "Facility Name"
             }
         ));
-        jTable3.setRowHeight(36);
-        jScrollPane3.setViewportView(jTable3);
+        tblRating.setRowHeight(36);
+        jScrollPane3.setViewportView(tblRating);
 
         jLabel25.setFont(new java.awt.Font("Dialog", 0, 14)); // NOI18N
         jLabel25.setText("Time End");
@@ -804,7 +903,7 @@ public class Instructor_Home extends javax.swing.JFrame {
         jLabel33.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
         jLabel33.setText("SCHEDULE MANAGER");
 
-        jTable1.setModel(new javax.swing.table.DefaultTableModel(
+        tblSchedule.setModel(new javax.swing.table.DefaultTableModel(
             new Object [][] {
                 {null, null, null, null, null, null, null},
                 {null, null, null, null, null, null, null},
@@ -815,7 +914,7 @@ public class Instructor_Home extends javax.swing.JFrame {
                 "Schedule_ID", "Class Name", "Date", "Time start", "Time End", "Facility", "status"
             }
         ));
-        jScrollPane4.setViewportView(jTable1);
+        jScrollPane4.setViewportView(tblSchedule);
 
         jLabel34.setFont(new java.awt.Font("Dubai", 0, 18)); // NOI18N
         jLabel34.setText("Search: ");
@@ -967,9 +1066,9 @@ public class Instructor_Home extends javax.swing.JFrame {
 
         pnlContent.add(pnlSchedule, "schedule");
 
-        btnManageClass1.setFont(new java.awt.Font("Dialog", 0, 14)); // NOI18N
-        btnManageClass1.setText("Manage Schedule");
-        btnManageClass1.addActionListener(this::btnManageClass1ActionPerformed);
+        btnManageSchedule.setFont(new java.awt.Font("Dialog", 0, 14)); // NOI18N
+        btnManageSchedule.setText("Manage Schedule");
+        btnManageSchedule.addActionListener(this::btnManageScheduleActionPerformed);
 
         javax.swing.GroupLayout layout = new javax.swing.GroupLayout(getContentPane());
         getContentPane().setLayout(layout);
@@ -986,7 +1085,7 @@ public class Instructor_Home extends javax.swing.JFrame {
                     .addComponent(lblWelcome, javax.swing.GroupLayout.PREFERRED_SIZE, 220, javax.swing.GroupLayout.PREFERRED_SIZE)
                     .addComponent(lblEID, javax.swing.GroupLayout.PREFERRED_SIZE, 220, javax.swing.GroupLayout.PREFERRED_SIZE)
                     .addComponent(lblName, javax.swing.GroupLayout.PREFERRED_SIZE, 220, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(btnManageClass1, javax.swing.GroupLayout.PREFERRED_SIZE, 186, javax.swing.GroupLayout.PREFERRED_SIZE))
+                    .addComponent(btnManageSchedule, javax.swing.GroupLayout.PREFERRED_SIZE, 186, javax.swing.GroupLayout.PREFERRED_SIZE))
                 .addGap(29, 29, 29)
                 .addComponent(pnlContent, javax.swing.GroupLayout.PREFERRED_SIZE, 971, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addContainerGap(20, Short.MAX_VALUE))
@@ -1010,7 +1109,7 @@ public class Instructor_Home extends javax.swing.JFrame {
                         .addGap(32, 32, 32)
                         .addComponent(btnManageClass, javax.swing.GroupLayout.PREFERRED_SIZE, 49, javax.swing.GroupLayout.PREFERRED_SIZE)
                         .addGap(18, 18, 18)
-                        .addComponent(btnManageClass1, javax.swing.GroupLayout.PREFERRED_SIZE, 49, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addComponent(btnManageSchedule, javax.swing.GroupLayout.PREFERRED_SIZE, 49, javax.swing.GroupLayout.PREFERRED_SIZE)
                         .addGap(18, 18, 18)
                         .addComponent(btnManageFacility, javax.swing.GroupLayout.PREFERRED_SIZE, 49, javax.swing.GroupLayout.PREFERRED_SIZE)
                         .addGap(18, 18, 18)
@@ -1047,22 +1146,61 @@ public class Instructor_Home extends javax.swing.JFrame {
     private void btnManageClassActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnManageClassActionPerformed
         java.awt.CardLayout c1 = (java.awt.CardLayout) pnlContent.getLayout();
         c1.show(pnlContent, "classes");
+        loadClasses(tblClasses);
     }//GEN-LAST:event_btnManageClassActionPerformed
 
-    private void btnManageClass1ActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnManageClass1ActionPerformed
+    private void btnManageScheduleActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnManageScheduleActionPerformed
         java.awt.CardLayout c2 = (java.awt.CardLayout) pnlContent.getLayout();
         c2.show(pnlContent, "schedule");
-    }//GEN-LAST:event_btnManageClass1ActionPerformed
+        loadSchedule(tblSchedule);
+    }//GEN-LAST:event_btnManageScheduleActionPerformed
 
     private void btnManageFacilityActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnManageFacilityActionPerformed
         java.awt.CardLayout c3 = (java.awt.CardLayout) pnlContent.getLayout();
-        c3.show(pnlContent, "facilty_report");
+        c3.show(pnlContent, "facility_report");
+        loadReport(tblReport);
     }//GEN-LAST:event_btnManageFacilityActionPerformed
 
     private void btnManageInstructorRatingActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnManageInstructorRatingActionPerformed
         java.awt.CardLayout c4 = (java.awt.CardLayout) pnlContent.getLayout();
         c4.show(pnlContent, "instructor_rating");
+        loadRating(tblRating);
     }//GEN-LAST:event_btnManageInstructorRatingActionPerformed
+
+    private void btnSearchActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnSearchActionPerformed
+        String keyword = txtSearch.getText().trim();
+        
+        if(keyword.isBlank() || keyword == null){
+            loadReport(tblReport); // loads the default list if no keywords is passed
+        }
+        try {
+            ClassDAO classSearcher = new ClassDAO();
+
+            javax.swing.table.DefaultTableModel model = (javax.swing.table.DefaultTableModel) tblClasses.getModel();
+
+            model.setRowCount(0);
+        
+        
+            for(String[] row : classSearcher.search(keyword)){
+                
+                if(!row[1].trim().equalsIgnoreCase(currentUser.getEID())){
+                    continue;
+                }
+                
+                 model.addRow(new Object[]{
+                    row[0],                 // Class ID
+                    row[2],                 // Class Name
+                    currentUser.getName(),  // Instructor Name
+                    row[3],                 // Time Start
+                    row[4],                 // Time End
+                    row[5],                 // Number of Students
+                    row[6],                 // Price
+                    row[7] });
+            }
+        } catch (IOException ex) {
+            System.getLogger(Instructor_Home.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
+        }
+    }//GEN-LAST:event_btnSearchActionPerformed
 
     /**
      * @param args the command line arguments
@@ -1093,9 +1231,9 @@ public class Instructor_Home extends javax.swing.JFrame {
     private javax.swing.JButton btnAdd;
     private javax.swing.JButton btnCancel;
     private javax.swing.JButton btnManageClass;
-    private javax.swing.JButton btnManageClass1;
     private javax.swing.JButton btnManageFacility;
     private javax.swing.JButton btnManageInstructorRating;
+    private javax.swing.JButton btnManageSchedule;
     private javax.swing.JButton btnRefresh;
     private javax.swing.JButton btnSearch;
     private javax.swing.JButton btnSignOut;
@@ -1160,9 +1298,6 @@ public class Instructor_Home extends javax.swing.JFrame {
     private javax.swing.JSeparator jSeparator1;
     private javax.swing.JSeparator jSeparator2;
     private javax.swing.JSeparator jSeparator3;
-    private javax.swing.JTable jTable1;
-    private javax.swing.JTable jTable2;
-    private javax.swing.JTable jTable3;
     private javax.swing.JTextField jTextField1;
     private javax.swing.JTextField jTextField17;
     private javax.swing.JTextField jTextField18;
@@ -1197,6 +1332,9 @@ public class Instructor_Home extends javax.swing.JFrame {
     private javax.swing.JPanel pnlInstructorRating;
     private javax.swing.JPanel pnlSchedule;
     private javax.swing.JTable tblClasses;
+    private javax.swing.JTable tblRating;
+    private javax.swing.JTable tblReport;
+    private javax.swing.JTable tblSchedule;
     private javax.swing.JTextField txtCID;
     private javax.swing.JTextField txtClassName;
     private javax.swing.JTextField txtFacilityName;
