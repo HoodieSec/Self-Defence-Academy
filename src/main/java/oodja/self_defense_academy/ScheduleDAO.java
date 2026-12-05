@@ -34,7 +34,24 @@ public class ScheduleDAO extends BaseDAO {
         String newEntry = String.join("|", CID.trim(), date.trim(), Start.trim(), end.trim(), FID.trim(), "Scheduled");
         addNewEntry(newEntry);
     }
-
+    
+    // Search the schedule 
+    public List<String[]> SearchSchedule(String eid, String keyword) throws IOException{
+        String key = keyword.trim().toLowerCase();
+        List<String[]> result = new ArrayList<>();
+        for(String[] row : getByInstructor(eid)){
+            if(row.length < 7){
+                continue;
+            }
+            
+            if(row[0].toLowerCase().contains(key) || row[1].toLowerCase().contains(key) || row[3].toLowerCase().contains(key) || row[4].toLowerCase().contains(key) || row[5].toLowerCase().contains(key) || row[6].toLowerCase().contains(key)){
+                result.add(row);
+            }
+        }
+        return result;
+    }
+    
+    
     // Update the details of an existing session. The Schedule ID and current status are kept.
     public void updateSession(String scheduleID, String CID, String date, String Start, String end, String FID) throws IOException{
         if(scheduleID == null || scheduleID.isBlank()){

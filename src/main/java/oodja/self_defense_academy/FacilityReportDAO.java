@@ -1,6 +1,8 @@
 package oodja.self_defense_academy;
 
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -35,7 +37,7 @@ public class FacilityReportDAO extends BaseDAO {
         updateById(oldRow[0].trim(), updatedRow);
     }
 
-    /** Deletes a Pending report. */
+    // Deletes a Pending report. 
     public void deleteReport(String id) throws IOException {
         String[] row = getPendingReport(id);
         deleteById(row[0].trim());
@@ -47,13 +49,46 @@ public class FacilityReportDAO extends BaseDAO {
         List<String[]> result = new ArrayList<>();
         for (String[] row : getAll()) {
             if (row.length < 6) continue;   // skip broken lines
-            if (row[0].toLowerCase().contains(k)
-                    || row[1].toLowerCase().contains(k)
-                    || row[3].toLowerCase().contains(k)) {
+            if (row[0].toLowerCase().contains(k) || row[1].toLowerCase().contains(k)|| row[3].toLowerCase().contains(k)) {
                 result.add(row);
             }
         }
         return result;
+    }
+    
+    // Facility Search by ID for lookup purposes
+    public String SearchFacilityByName(String name) throws IOException{
+        // use the filepath to search for file
+        Path facilityPath = Path.of("facility.txt");
+        
+        if(!Files.exists(facilityPath)){
+            throw new IllegalArgumentException("File facility.txt does not exist");
+        }
+        
+        for(String row : Files.readAllLines(facilityPath)){
+            String[] line = row.split("\\|");
+            if (line.length > 1 && line[1].trim().equalsIgnoreCase(name.trim())){
+                return line[0].trim();
+            }
+        }
+        return null;
+    }
+
+    // Facility lookup the other way round: "F4" -> "Boxing Bay". Returns null if not found.
+    // Used when a table row (which shows the FID) is copied into a facility NAME text field.
+    public String SearchFacilityNameById(String fid) throws IOException{
+        Path facilityPath = Path.of("facility.txt");
+        if(fid == null || !Files.exists(facilityPath)){
+            return null;
+        }
+
+        for(String line : Files.readAllLines(facilityPath)){
+            String[] row = line.split("\\|");
+            if (row.length > 1 && row[0].trim().equalsIgnoreCase(fid.trim())){   // compare column 0 (FID)
+                return row[1].trim();                                             // return column 1 (name)
+            }
+        }
+        return null;
     }
 
     /** Changes only the status (column 5) of one report. Allowed: Pending, Reviewed, Solved. */
@@ -92,8 +127,7 @@ public class FacilityReportDAO extends BaseDAO {
             throw new IllegalArgumentException("Report ID not found: " + id);
         }
         if (!row[5].trim().equalsIgnoreCase("Pending")) {
-            throw new IllegalArgumentException("This report is already " + row[5].trim()
-                    + " and can no longer be changed");
+            throw new IllegalArgumentException("This report is already " + row[5].trim() + " and can no longer be changed");
         }
         return row;
     }

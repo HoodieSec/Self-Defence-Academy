@@ -129,11 +129,23 @@ public class ClassDAO extends BaseDAO {
         String k = keyword.trim().toLowerCase();
         List<String[]> result = new ArrayList<>();
         for (String[] row : getAll()) {
-            if (row[0].toLowerCase().contains(k)
-                    || (row.length > 2 && row[2].toLowerCase().contains(k))) {
+            if (row[0].toLowerCase().contains(k) || (row.length > 2 && row[2].toLowerCase().contains(k))) {
                 result.add(row);
             }
         }
         return result;
+    }
+
+    // Class name -> CID, e.g. "Cursed technique Mastery" -> "C1".
+    // Only looks at this instructor's classes. Returns null if not found.
+    public String findIdByName(String eid, String name) throws IOException {
+        if (name == null || name.isBlank()) return null;
+
+        for (String[] row : getByInstructor(eid)) {
+            if (row.length > 2 && row[2].trim().equalsIgnoreCase(name.trim())) {   // column 2 = name
+                return row[0].trim();                                               // column 0 = CID
+            }
+        }
+        return null;
     }
 }
