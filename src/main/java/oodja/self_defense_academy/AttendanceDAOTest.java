@@ -67,8 +67,8 @@ public class AttendanceDAOTest {
     public static void main(String[] args){
         Map<String, Step> tests = new LinkedHashMap<>();
                 tests.put("addStoresRecordWithGeneratedId", AttendanceDAOTest::addStoresRecordWithGeneratedId);
-        tests.put("dataSurvivesReloadFromBinaryFile", AttendanceDAOTest::dataSurvivesReloadFromBinaryFile);
-        tests.put("oldPlainTextLinesAreConvertedToBinary", AttendanceDAOTest::oldPlainTextLinesAreConvertedToBinary);
+        tests.put("dataSurvivesReloadFromTextFile", AttendanceDAOTest::dataSurvivesReloadFromTextFile);
+        tests.put("plainTextLinesAreReadAndKept", AttendanceDAOTest::plainTextLinesAreReadAndKept);
         tests.put("duplicateRecordIsRejected", AttendanceDAOTest::duplicateRecordIsRejected);
         tests.put("invalidStatusIsRejected", AttendanceDAOTest::invalidStatusIsRejected);
         tests.put("blankOrUnknownIdsAreRejected", AttendanceDAOTest::blankOrUnknownIdsAreRejected);
@@ -114,19 +114,21 @@ public class AttendanceDAOTest {
         eq("A2", dao.add("SCH2", "S2", "Late").getAid());
     }
 
-    static void dataSurvivesReloadFromBinaryFile() throws Exception {
+    static void dataSurvivesReloadFromTextFile() throws Exception {
         dao.add("SCH2", "S1", "Absent");
         AttendanceDAO again = new AttendanceDAO(path);
         eq(1, again.getAll().size());
         eq("Absent", again.getById("A1").getStatus());
     }
 
-    static void oldPlainTextLinesAreConvertedToBinary() throws Exception {
+    static void plainTextLinesAreReadAndKept() throws Exception {
         Files.writeString(TEMP_FILE, "A1|SCH1|S2|Absent\nA2|SCH2|S1|Late\n");
         eq(2, dao.getAll().size());
         eq("Late", dao.getById("A2").getStatus());
         eq("A3", dao.add("SCH3", "S1", "Present").getAid());
-        eq(3, new AttendanceDAO(path).getAll().size());   // now read back as binary
+        eq(3, new AttendanceDAO(path).getAll().size());
+        // the file stays readable | separated text
+        isTrue(Files.readString(TEMP_FILE).contains("A3|SCH3|S1|Present"));
     }
 
     static void duplicateRecordIsRejected() throws Exception {

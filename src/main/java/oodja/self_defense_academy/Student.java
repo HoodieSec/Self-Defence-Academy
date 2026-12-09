@@ -22,5 +22,4 @@ public class Student {
         this.password = password;
     }
 
-    // your code goes here
 }

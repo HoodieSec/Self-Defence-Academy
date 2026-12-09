@@ -109,6 +109,17 @@ public class Instructor_Home extends javax.swing.JFrame {
         return fid;
     }
 
+    // "Boxing Bay" -> "F4". Shows an error and returns null if the facility doesn't exist.
+    private String facilityIdOrError(String facilityName) throws IOException {
+        String fid = reportDAO.SearchFacilityByName(facilityName);
+        if (fid == null) {
+            javax.swing.JOptionPane.showMessageDialog(this,
+                    "Facility " + facilityName + " does not exist",
+                    "Invalid Input", javax.swing.JOptionPane.ERROR_MESSAGE);
+        }
+        return fid;
+    }
+
     /**
      * Opens the form with a test instructor, so the NetBeans designer and "Run File" still work.
      * E10 is a real instructor in Employee.txt.
@@ -131,6 +142,7 @@ public class Instructor_Home extends javax.swing.JFrame {
             model.setRowCount(0);
 
             for(String[] row : classDAO.getByInstructor(currentUser.getEID())){
+                if (row.length < 8) continue;   // skip broken lines
                 model.addRow(new Object[]{
                     row[0],// Class ID
                     row[2],// Class Name
@@ -139,7 +151,7 @@ public class Instructor_Home extends javax.swing.JFrame {
                     row[4],// Time End
                     row[5],// Number of Students
                     row[6], // Price
-                    row[7] });// Facility Name
+                    facilityNameOf(row[7]) });// Facility Name (FID -> name)
             }
         } catch (java.io.IOException e) {
             javax.swing.JOptionPane.showMessageDialog(this, "Cannot read Classes.txt", "Error", javax.swing.JOptionPane.ERROR_MESSAGE);
@@ -153,6 +165,9 @@ public class Instructor_Home extends javax.swing.JFrame {
             model.setRowCount(0);
 
             for(String[] row : scheduleDAO.getByInstructor(currentUser.getEID())){
+                if (row.length < 7) {
+                    continue;
+                }   
                 String[] ClassRow = classDAO.getById(row[1]);
                 
                 String className = row[1];
@@ -202,6 +217,7 @@ public class Instructor_Home extends javax.swing.JFrame {
             model.setRowCount(0);
 
             for (String[] row : reportDAO.getAll()){
+                if (row.length < 6) continue;   // skip broken lines
                 model.addRow(new Object[]{
                     row[0],
                     row[1],
@@ -1074,8 +1090,8 @@ public class Instructor_Home extends javax.swing.JFrame {
 
 
             for(String[] row : classDAO.search(keyword)){
-                
-                if(!row[1].trim().equalsIgnoreCase(currentUser.getEID())){
+
+                if(row.length < 8 || !row[1].trim().equalsIgnoreCase(currentUser.getEID())){
                     continue;
                 }
                 
@@ -1087,7 +1103,7 @@ public class Instructor_Home extends javax.swing.JFrame {
                     row[4],// Time End
                     row[5],// Number of Students
                     row[6],// Price
-                    row[7] });
+                    facilityNameOf(row[7]) });// Facility Name (FID -> name)
             }
         } catch (IOException ex) {
             javax.swing.JOptionPane.showMessageDialog(this, "Cannot read Classes.txt", "Error", javax.swing.JOptionPane.ERROR_MESSAGE);
@@ -1110,9 +1126,13 @@ public class Instructor_Home extends javax.swing.JFrame {
             String start_time = txtTimeStart.getText().trim();
             String end_time = txtTimeEnd.getText().trim();
             String numberofStudents = txtStudentNum.getText().trim();
-            String fid = txtFacilityName.getText().trim();
-            
-            classDAO.updateClass( cid, Instructor_name, class_name, start_time, end_time, numberofStudents, class_price, fid);
+            // The box holds the facility NAME; Classes.txt stores the FID
+            String fid = facilityIdOrError(txtFacilityName.getText().trim());
+            if (fid == null) {
+                return;
+            }
+
+            classDAO.updateClass(cid, Instructor_name, class_name, start_time, end_time, numberofStudents, class_price, fid);
            
             loadClasses(tblClasses);
             txtClassName.setText("");
@@ -1139,9 +1159,13 @@ public class Instructor_Home extends javax.swing.JFrame {
             String start_time = txtTimeStart.getText().trim();
             String end_time = txtTimeEnd.getText().trim();
             String numberofStudents = txtStudentNum.getText().trim();
-            String fid = txtFacilityName.getText().trim();
-            
-            classDAO.CreateNewClass( Instructor_name, class_name, start_time, end_time, numberofStudents, class_price, fid);
+            // The box holds the facility NAME; Classes.txt stores the FID
+            String fid = facilityIdOrError(txtFacilityName.getText().trim());
+            if (fid == null) {
+                return;
+            }
+
+            classDAO.CreateNewClass(Instructor_name, class_name, start_time, end_time, numberofStudents, class_price, fid);
            
             loadClasses(tblClasses);
             txtClassName.setText("");
@@ -1435,13 +1459,8 @@ public class Instructor_Home extends javax.swing.JFrame {
                 return;
             }
             
-            scheduleDAO.updateSession(ScheduleID, cid, Date, TimeStart, TimeEnd, fid);   // keeps the old status
-
-            // Only save the status if the user actually changed it (avoids a second "Updated" popup)
-            String oldStatus = String.valueOf(tblSchedule.getValueAt(selectedRow, 6));   // column 6 = Status
-            if (!status.equalsIgnoreCase(oldStatus)) {
-                scheduleDAO.updateStatus(ScheduleID, status);
-            }
+            // Details and status are saved together: one write, one popup
+            scheduleDAO.updateSession(ScheduleID, cid, Date, TimeStart, TimeEnd, fid, status);
             loadSchedule(tblSchedule);
             txtClass_Name.setText("");
             txtClassDate.setText("");

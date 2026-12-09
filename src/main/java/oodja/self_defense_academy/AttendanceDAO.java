@@ -49,6 +49,7 @@ public class AttendanceDAO {
     private final ClassDAO classDAO= new ClassDAO();
     private final EmployeeDAO employeeDAO= new EmployeeDAO();
     private final PaymentDAO paymentDAO= new PaymentDAO();
+    private final BookingDAO bookingDAO= new BookingDAO();
     private final StudentFile studentFile = new StudentFile();
     private LocalDate today = LocalDate.now();
     
@@ -62,7 +63,7 @@ public class AttendanceDAO {
     
     public void setToday(LocalDate date){this.today=date;}
     
-    //----binary I/O
+    //----text I/O: one record per line, AID|Schedule_ID|SID|status (see README)
     
     @SuppressWarnings("unchecked")
     public synchronized List<AttendanceRecord> getAll() throws IOException{
@@ -72,23 +73,25 @@ public class AttendanceDAO {
             return empty;
         }
         
-        if (!isBinary()){
-            List<AttendanceRecord> old = importFromText();
-            save(old);
-            return old;
+        // Older versions saved the list as a Java object file; read it once and rewrite it as text
+        if (isBinary()){
+            try (ObjectInputStream in = new ObjectInputStream(new FileInputStream(file))){
+                List<AttendanceRecord> old = new ArrayList<>((List<AttendanceRecord>) in.readObject());
+                save(old);
+                return old;
+            }catch (ClassNotFoundException | ClassCastException e){
+                throw new IOException("Attendance file is corrupted: "+file.getName(),e);
+            }
         }
-        
-        try (ObjectInputStream in = new ObjectInputStream(new FileInputStream(file)
-            )){return new ArrayList<>((List<AttendanceRecord>) in.readObject());
-        }catch (ClassNotFoundException | ClassCastException e){
-            throw new IOException("Attendance file is corrupted:"+file.getName(),e);
-        }
+        return readText();
     }
     
     private synchronized void save(List<AttendanceRecord> records) throws IOException{
-        try (ObjectOutputStream out = new ObjectOutputStream(new FileOutputStream(file))){
-            out.writeObject(new ArrayList<>(records));
+        List<String> lines = new ArrayList<>();
+        for (AttendanceRecord r : records){
+            lines.add(String.join("|", r.getAid(), r.getScheduleId(), r.getSid(), r.getStatus()));
         }
+        java.nio.file.Files.write(file.toPath(), lines);
     }
     
     private boolean isBinary() throws IOException{
@@ -97,7 +100,7 @@ public class AttendanceDAO {
         }
     }
     
-    private List<AttendanceRecord> importFromText() throws IOException {
+    private List<AttendanceRecord> readText() throws IOException {
         List<AttendanceRecord> list = new ArrayList<>();
         for (String line : java.nio.file.Files.readAllLines(file.toPath())){
             String[] p= line.split("\\|",-1);
@@ -142,8 +145,8 @@ public class AttendanceDAO {
             String status) throws IOException{
         String st = validate(scheduleId, sid, status);
         if (find(scheduleId, sid) != null){
-            throw new IllegalArgumentException("Attendance for" + sid + "in"
-            + scheduleId +"is already recorded.Use update.");
+            throw new IllegalArgumentException("Attendance for " + sid + " in "
+            + scheduleId +" is already recorded. Use update.");
         }
         List<AttendanceRecord>all = getAll();
         AttendanceRecord rec= new AttendanceRecord(nextId(),scheduleId.trim()
@@ -168,7 +171,7 @@ public class AttendanceDAO {
                 return r;
             }
         }
-        throw new IllegalArgumentException("Attedance ID not found:" +aid);
+        throw new IllegalArgumentException("Attendance ID not found: " +aid);
     }
     
     //Add if not recorded yet, otherwise update
@@ -189,37 +192,37 @@ public class AttendanceDAO {
             throws IOException{
         if (scheduleId==null ||scheduleId.isBlank()||sid==null||sid.isBlank()){
             throw new IllegalArgumentException("Schedule ID and Student ID"
-                    + "cannot be blank.");
+                    + " cannot be blank.");
         }
         if (scheduleId.contains("|")||sid.contains("|")){
-            throw new IllegalArgumentException("Fields cannot conatin the |"
-                    + "character");
+            throw new IllegalArgumentException("Fields cannot contain the |"
+                    + " character");
         }
         String st= canonicalStatus(status);
         if (st==null) throw new IllegalArgumentException("Status must be"
-                + "Present, Late or Absent");
+                + " Present, Late or Absent");
         
         String[]sch=scheduleDAO.getById(scheduleId.trim());
         if (sch== null || sch.length <5){
-            throw new IllegalArgumentException("Schedule ID not found:"
+            throw new IllegalArgumentException("Schedule ID not found: "
                     +scheduleId);
         }
         if (statusOf(sch).equalsIgnoreCase("Cancelled")){
-            throw new IllegalArgumentException("Session"+sch[0]+
-                    "was cancelled.Attedance cannot be recorded.");
+            throw new IllegalArgumentException("Session "+sch[0]+
+                    " was cancelled. Attendance cannot be recorded.");
         }
         try{
             if(LocalDate.parse(sch[2].trim()).isAfter(today)){
-                throw new IllegalArgumentException("Session"+sch[0]+
-                        "has not taken place yet ("+ sch[2]+").");
+                throw new IllegalArgumentException("Session "+sch[0]+
+                        " has not taken place yet ("+ sch[2]+").");
             }
         } catch (DateTimeException e){
-            throw new IllegalArgumentException("Session"+sch[0]+
-                    "has an invalid date in Schedule.txt");
+            throw new IllegalArgumentException("Session "+sch[0]+
+                    " has an invalid date in Schedule.txt");
         }
         if (!registeredIds(sch[1]).contains(sid.trim().toUpperCase())){
-            throw new IllegalArgumentException("Student"+sid+
-                    "is not registered in class"+sch[1]);
+            throw new IllegalArgumentException("Student "+sid+
+                    " is not registered in class "+sch[1]);
         }
         return st;
     }
@@ -229,12 +232,17 @@ public class AttendanceDAO {
                 "Scheduled";
     }
     
-    //Student IDs that booked this class
+    //Student IDs registered in this class: they paid for it (payment.txt)
+    //or booked it from the Student screen (booking.txt)
     public Set<String> registeredIds(String cid) throws IOException{
         Set<String> ids=new LinkedHashSet<>();
         for(String[]p : paymentDAO.getAll()){
             if (p.length >7 && p[7].trim().equalsIgnoreCase(cid.trim()))
                 ids.add(p[6].trim().toUpperCase());
+        }
+        for(String[]b : bookingDAO.getAll()){
+            if (b.length >2 && b[2].trim().equalsIgnoreCase(cid.trim()))
+                ids.add(b[1].trim().toUpperCase());
         }
         return ids;
     }

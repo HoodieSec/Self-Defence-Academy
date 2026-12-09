@@ -73,27 +73,42 @@ public class ScheduleDAO extends BaseDAO {
         updateById(scheduleID.trim(), updatedRow);
     }
 
+    // Update the details AND the status of a session in one write (one file save, one popup)
+    public void updateSession(String scheduleID, String CID, String date, String Start, String end, String FID, String newStatus) throws IOException{
+        if(scheduleID == null || scheduleID.isBlank()){
+            throw new IllegalArgumentException("Schedule ID must be included");
+        }
+        validateSession(CID, date, Start, end, FID);
+        String status = normalizeStatus(newStatus);
+
+        String[] oldRow = getById(scheduleID.trim());
+        if(oldRow == null){
+            throw new IllegalArgumentException("Schedule ID not found: " + scheduleID);
+        }
+
+        String updatedRow = String.join("|", oldRow[0].trim(), CID.trim(), date.trim(), Start.trim(), end.trim(), FID.trim(), status);
+        updateById(scheduleID.trim(), updatedRow);
+    }
+
+    // Returns the status with the correct capitals, or throws if it isn't Scheduled, Cancelled or Completed
+    private String normalizeStatus(String newStatus){
+        if(newStatus != null){
+            for(String allowed : new String[]{"Scheduled", "Cancelled", "Completed"}){
+                if(allowed.equalsIgnoreCase(newStatus.trim())){
+                    return allowed;
+                }
+            }
+        }
+        throw new IllegalArgumentException("Status must be Scheduled, Cancelled or Completed");
+    }
+
     // Change only the status (column 6). Allowed: Scheduled, Cancelled, Completed
     public void updateStatus(String scheduleID, String newStatus) throws IOException{
         if(scheduleID == null || scheduleID.isBlank()){
             throw new IllegalArgumentException("Schedule ID must be included");
         }
 
-        String status;
-        if(newStatus == null){
-            status = null;
-        } else if(newStatus.trim().equalsIgnoreCase("Scheduled")){
-            status = "Scheduled";
-        } else if(newStatus.trim().equalsIgnoreCase("Cancelled")){
-            status = "Cancelled";
-        } else if(newStatus.trim().equalsIgnoreCase("Completed")){
-            status = "Completed";
-        } else {
-            status = null;
-        }
-        if(status == null){
-            throw new IllegalArgumentException("Status must be Scheduled, Cancelled or Completed");
-        }
+        String status = normalizeStatus(newStatus);
 
         String[] row = getById(scheduleID.trim());
         if(row == null){

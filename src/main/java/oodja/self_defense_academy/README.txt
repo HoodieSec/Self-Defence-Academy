@@ -2,7 +2,7 @@ TXT FILE STRUCTURE
 
 Employee: EID|name|email|address|phone_num|role|password| 
 
-STUDENT: SID|name|email|address|phone_num|role|date_registered|password
+STUDENT: SID|name|email|address|phone_num|role|date_registered|password|discipline
 
 INSTRUCTOR RATING: RID|EID|RATING|Rated_by
 

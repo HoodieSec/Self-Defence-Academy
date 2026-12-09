@@ -54,8 +54,8 @@ class AttendanceReportPanel extends AttendancePanel {
             a += Integer.parseInt(r[2]); l+=Integer.parseInt(r[3]);
             ab+=Integer.parseInt(r[4]);
         }
-        lblTotals.setText(" Totals: Attended "+a+" | Late "+1+" | Absent "+ab+
-                " | Records "+(a+1+ab)+" (Rate=attended+late out of total)");
+        lblTotals.setText(" Totals: Attended "+a+" | Late "+l+" | Absent "+ab+
+                " | Records "+(a+l+ab)+" (Rate=attended+late out of total)");
         return rows;
     }
     
